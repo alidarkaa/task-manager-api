@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Task Manager</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f4f4;
+            max-width: 700px;
+            margin: 50px auto;
+            padding: 20px;
+        }
+
+        h1 {
+            color: #333;
+        }
+
+        input, button {
+            padding: 10px;
+            margin: 5px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+        }
+
+        button {
+            background: #333;
+            color: white;
+            cursor: pointer;
+        }
+
+        li {
+            background: white;
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 8px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <h1>Task Manager</h1>
+
+    <input id="title" placeholder="Введите задачу">
+    <button onclick="addTask()">Добавить</button>
+
+    <ul id="tasks"></ul>
+
+    <script>
+        const API = "/api/tasks";
+
+        async function loadTasks() {
+            const response = await fetch(API);
+            const tasks = await response.json();
+
+            const list = document.getElementById("tasks");
+            list.innerHTML = "";
+
+            tasks.forEach(task => {
+                const li = document.createElement("li");
+
+                li.textContent = task.title + 
+                    (task.done ? " — Выполнено" : " — В процессе");
+
+                const edit = document.createElement("button");
+                edit.textContent = "Изменить";
+                edit.onclick = () => editTask(task);
+
+                const done = document.createElement("button");
+                done.textContent = task.done ? "Отменить" : "Выполнено";
+                done.onclick = () => updateTask(
+                    task.id, task.title, !task.done
+                );
+
+                const del = document.createElement("button");
+                del.textContent = "Удалить";
+                del.onclick = () => deleteTask(task.id);
+
+                li.append(edit, done, del);
+                list.appendChild(li);
+            });
+        }
+
+        async function addTask() {
+            const input = document.getElementById("title");
+
+            if (!input.value.trim()) {
+                alert("Введите название задачи!");
+                return;
+            }
+
+            const response = await fetch(API, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    title: input.value,
+                    done: false
+                })
+            });
+
+            if (response.ok) {
+                input.value = "";
+                loadTasks();
+            } else {
+                alert("Ошибка добавления");
+            }
+        }
+
+        async function editTask(task) {
+            const title = prompt("Новое название:", task.title);
+
+            if (!title || !title.trim()) return;
+
+            updateTask(task.id, title, task.done);
+        }
+
+        async function updateTask(id, title, done) {
+            const response = await fetch(API + "/" + id, {
+                method: "PUT",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    title: title,
+                    done: done
+                })
+            });
+
+            if (response.ok) {
+                loadTasks();
+            } else {
+                alert("Ошибка изменения");
+            }
+        }
+
+        async function deleteTask(id) {
+            const response = await fetch(API + "/" + id, {
+                method: "DELETE"
+            });
+
+            if (response.ok) {
+                loadTasks();
+            } else {
+                alert("Ошибка удаления");
+            }
+        }
+
+        loadTasks();
+    </script>
+
+</body>
+</html>
